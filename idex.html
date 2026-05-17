@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Katak Pintar - Game Edukasi TK B</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Baloo 2', cursive;
+            user-select: none;
+        }
+
+        body {
+            background-color: #2e8b57;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 400px;
+            height: 100vh;
+            max-height: 700px;
+            background: linear-gradient(180deg, #87CEEB 0%, #48D1CC 40%, #008080 100%);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Tampilan Menu */
+        #menu-screen, #end-screen {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 { color: #2e8b57; font-size: 36px; line-height: 1.2; margin-bottom: 20px; }
+        h2 { color: #ff8c00; font-size: 28px; margin-bottom: 20px; }
+
+        .btn {
+            background: #ff8c00;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 20px;
+            border-radius: 30px;
+            margin: 10px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #cc7000;
+            transition: transform 0.1s;
+        }
+        .btn:active { transform: translateY(5px); box-shadow: none; }
+        .btn-literasi { background: #32cd32; box-shadow: 0 5px 0 #228b22; }
+
+        /* Tampilan Game */
+        #game-ui { display: none; height: 100%; flex-direction: column; position: relative; }
+        
+        #hud {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px;
+            background: rgba(255,255,255,0.8);
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        #question-box {
+            background: white;
+            margin: 20px;
+            padding: 20px;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        #pads-container {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-top: 50px;
+            padding: 0 10px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .pad-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .pad {
+            width: 90px;
+            height: 40px;
+            background: #32cd32;
+            border-radius: 50%;
+            border-bottom: 5px solid #228b22;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        .pad-text {
+            position: absolute;
+            top: -30px;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .pad:active { transform: scale(0.9); }
+        .pad.sink { transform: translateY(50px) scale(0.5); opacity: 0; }
+
+        /* Karakter Katak */
+        #frog {
+            font-size: 60px;
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: all 0.5s ease-in-out;
+            z-index: 20;
+        }
+
+        .splash {
+            font-size: 50px;
+            position: absolute;
+            display: none;
+            z-index: 15;
+            animation: splashAnim 0.5s forwards;
+        }
+
+        @keyframes splashAnim {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        #feedback {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 40px;
+            font-weight: bold;
+            display: none;
+            z-index: 30;
+            text-shadow: 2px 2px 0 white;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Menu Utama -->
+    <div id="menu-screen">
+        <h1>🐸<br>Katak Pintar</h1>
+        <p style="margin-bottom: 20px; font-size: 18px;">Pilih mode permainan:</p>
+        <button class="btn" onclick="startGame('numerasi')">123 Numerasi</button>
+        <button class="btn btn-literasi" onclick="startGame('literasi')">ABC Literasi</button>
+    </div>
+
+    <!-- Tampilan Game -->
+    <div id="game-ui">
+        <div id="hud">
+            <span>Nyawa: <span id="lives-ui">❤️❤️❤️</span></span>
+            <span>Skor: <span id="score-ui">0</span>/10</span>
+        </div>
+        <div id="question-box">Memuat soal...</div>
+        <div id="pads-container"></div>
+        <div id="frog">🐸</div>
+        <div id="splash-effect" class="splash">💦</div>
+        <div id="feedback">Hebat!</div>
+    </div>
+
+    <!-- Tampilan Akhir -->
+    <div id="end-screen" style="display: none;">
+        <h1 id="end-title">Permainan Selesai!</h1>
+        <h2>Skor kamu: <span id="final-score">0</span></h2>
+        <button class="btn" onclick="goToMenu()">Main Lagi</button>
+    </div>
+</div>
+
+<script>
+    // Data Soal
+    const numerasiDB = [
+        { q: "2 + 3 = ?", options: ["4", "5", "6"], a: "5" },
+        { q: "Pilih angka yang lebih besar", options: ["3", "7", "5"], a: "7" },
+        { q: "Ada 4 apel, dimakan 1. Sisa?", options: ["2", "3", "4"], a: "3" },
+        { q: "Angka setelah 9 adalah...", options: ["8", "10", "11"], a: "10" },
+        { q: "5 + 5 = ?", options: ["8", "9", "10"], a: "10" },
+        { q: "Angka sebelum 5 adalah...", options: ["4", "6", "3"], a: "4" },
+        { q: "10 - 2 = ?", options: ["7", "8", "9"], a: "8" },
+        { q: "Pilih angka yang lebih kecil", options: ["12", "9", "15"], a: "9" },
+        { q: "Urutan yang benar: 1, 2, 3, ...", options: ["4", "5", "6"], a: "4" },
+        { q: "7 + 1 = ?", options: ["6", "8", "9"], a: "8" }
+    ];
+
+    const literasiDB = [
+        { q: "Kata yang diawali huruf B", options: ["Bola", "Apel", "Ular"], a: "Bola" },
+        { q: "Huruf vokal pada kata IBU", options: ["I dan U", "B", "U"], a: "I dan U" },
+        { q: "Hewan yang mengeong", options: ["Anjing", "Kucing", "Ayam"], a: "Kucing" },
+        { q: "B-U-K-U dibaca...", options: ["Baju", "Buku", "Batu"], a: "Buku" },
+        { q: "Huruf pertama nama AYAM", options: ["A", "Y", "M"], a: "A" },
+        { q: "Warna daun biasanya...", options: ["Merah", "Hijau", "Biru"], a: "Hijau" },
+        { q: "Buah yang warnanya kuning panjang", options: ["Apel", "Pisang", "Jeruk"], a: "Pisang" },
+        { q: "Lawan kata SIANG", options: ["Pagi", "Malam", "Sore"], a: "Malam" },
+        { q: "Suku kata pertama SE-PA-TU", options: ["PA", "TU", "SE"], a: "SE" },
+        { q: "Sapi menghasilkan...", options: ["Madu", "Susu", "Telur"], a: "Susu" }
+    ];
+
+    let currentQuestions = [];
+    let currentQIndex = 0;
+    let score = 0;
+    let lives = 3;
+    let canClick = false;
+
+    // Sistem Suara (Sintesis sederhana Web Audio API + SpeechSynthesis)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playBeep(freq, type, duration) {
+        if(audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if(type === 'sine') osc.frequency.exponentialRampToValueAtTime(freq * 2, audioCtx.currentTime + duration); // jump effect
+        if(type === 'sawtooth') osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + duration); // fall effect
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function speakText(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'id-ID';
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    function startGame(mode) {
+        document.getElementById('menu-screen').style.display = 'none';
+        document.getElementById('game-ui').style.display = 'flex';
+        
+        // Acak dan ambil 10 soal
+        let sourceDB = mode === 'numerasi' ? [...numerasiDB] : [...literasiDB];
+        currentQuestions = sourceDB.sort(() => 0.5 - Math.random()).slice(0, 10);
+        
+        currentQIndex = 0;
+        score = 0;
+        lives = 3;
+        updateHUD();
+        loadQuestion();
+    }
+
+    function updateHUD() {
+        document.getElementById('score-ui').innerText = score;
+        document.getElementById('lives-ui').innerText = '❤️'.repeat(lives);
+    }
+
+    function loadQuestion() {
+        if (currentQIndex >= currentQuestions.length || lives <= 0) {
+            endGame();
+            return;
+        }
+
+        const qData = currentQuestions[currentQIndex];
+        document.getElementById('question-box').innerText = qData.q;
+        speakText(qData.q); // Narator membacakan soal
+
+        // Reset Katak
+        const frog = document.getElementById('frog');
+        frog.style.bottom = '50px';
+        frog.style.left = '50%';
+        frog.style.transform = 'translateX(-50%)';
+        frog.style.opacity = '1';
+
+        // Render Daun Teratai
+        const padsContainer = document.getElementById('pads-container');
+        padsContainer.innerHTML = '';
+        
+        // Acak pilihan
+        let options = [...qData.options].sort(() => 0.5 - Math.random());
+
+        options.forEach((opt) => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'pad-wrapper';
+            wrapper.onclick = () => handleJump(opt, qData.a, wrapper);
+
+            const text = document.createElement('div');
+            text.className = 'pad-text';
+            text.innerText = opt;
+
+            const pad = document.createElement('div');
+            pad.className = 'pad';
+
+            wrapper.appendChild(text);
+            wrapper.appendChild(pad);
+            padsContainer.appendChild(wrapper);
+        });
+
+        setTimeout(() => { canClick = true; }, 500);
+    }
+
+    function handleJump(selected, correct, element) {
+        if (!canClick) return;
+        canClick = false;
+
+        playBeep(300, 'sine', 0.5); // Suara Lompat
+        
+        const frog = document.getElementById('frog');
+        const padRect = element.getBoundingClientRect();
+        const containerRect = document.getElementById('game-container').getBoundingClientRect();
+
+        // Kalkulasi posisi lompat (Tengah-tengah daun)
+        const targetX = (padRect.left - containerRect.left) + (padRect.width / 2) - 30; // 30 is half frog width
+        const targetY = containerRect.bottom - padRect.top - 60; 
+
+        frog.style.left = targetX + 'px';
+        frog.style.bottom = targetY + 'px';
+        frog.style.transform = 'translateX(0)';
+
+        setTimeout(() => {
+            if (selected === correct) {
+                // Benar
+                playBeep(600, 'triangle', 0.3); // Suara Benar
+                showFeedback("Hebat! ⭐", "#ffcc00");
+                score++;
+                currentQIndex++;
+                updateHUD();
+                setTimeout(loadQuestion, 1500);
+            } else {
+                // Salah
+                playBeep(150, 'sawtooth', 0.8); // Suara Jatuh/Air
+                showFeedback("Coba Lagi!", "#ff3333");
+                
+                // Efek daun tenggelam
+                element.querySelector('.pad').classList.add('sink');
+                element.querySelector('.pad-text').style.opacity = '0';
+                
+                // Efek katak jatuh & cipratan air
+                frog.style.bottom = (targetY - 100) + 'px';
+                frog.style.opacity = '0';
+                
+                const splash = document.getElementById('splash-effect');
+                splash.style.left = targetX + 'px';
+                splash.style.bottom = (targetY - 50) + 'px';
+                splash.style.display = 'block';
+
+                setTimeout(() => { splash.style.display = 'none'; }, 500);
+
+                lives--;
+                updateHUD();
+                
+                if (lives > 0) {
+                    setTimeout(() => {
+                        frog.style.bottom = '50px';
+                        frog.style.left = '50%';
+                        frog.style.transform = 'translateX(-50%)';
+                        frog.style.opacity = '1';
+                        canClick = true;
+                    }, 1500);
+                } else {
+                    setTimeout(endGame, 1500);
+                }
+            }
+        }, 500); // Waktu animasi lompat
+    }
+
+    function showFeedback(text, color) {
+        const fb = document.getElementById('feedback');
+        fb.innerText = text;
+        fb.style.color = color;
+        fb.style.display = 'block';
+        setTimeout(() => { fb.style.display = 'none'; }, 1000);
+    }
+
+    function endGame() {
+        document.getElementById('game-ui').style.display = 'none';
+        document.getElementById('end-screen').style.display = 'flex';
+        document.getElementById('final-score').innerText = score + "/10";
+        
+        const title = document.getElementById('end-title');
+        if (lives > 0) {
+            title.innerText = "Luar Biasa! 🎉";
+            playBeep(800, 'triangle', 1);
+        } else {
+            title.innerText = "Jangan Menyerah! 💪";
+            playBeep(200, 'square', 1);
+        }
+    }
+
+    function goToMenu() {
+        document.getElementById('end-screen').style.display = 'none';
+        document.getElementById('menu-screen').style.display = 'flex';
+    }
+</script>
+
+</body>
+</html>
